@@ -1,0 +1,16 @@
+node_modules/
+build/
+dist/
+coverage/
+.DS_Store
+*.log
+.env*
+!.env.example
+
+# AI Studio / Playwright / local verification artifacts
+.aistudio/
+.playwright-cli/
+playwright-report/
+test-results/
+public/assets/aistudio/
+*.pdf

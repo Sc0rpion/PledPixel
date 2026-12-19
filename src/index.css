@@ -1,0 +1,66 @@
+@import "tailwindcss";
+
+:root {
+  --studio-bg: #eef1f5;
+  --studio-canvas-bg: #e6eaf0;
+  --studio-panel: rgba(255, 255, 255, 0.94);
+  --studio-surface: #ffffff;
+  --studio-subtle: #f5f7fa;
+  --studio-ink: #162032;
+  --studio-muted: #5b687c;
+  --studio-border: #d8dfe8;
+  --studio-primary: #1f3b5c;
+  --studio-primary-hover: #172e49;
+  --studio-accent: #266b47;
+  --studio-accent-hover: #1d5739;
+  --studio-danger: #b42318;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+    height: 100dvh;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+  }
+
+  body {
+    font-family: "Manrope", "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+    background-color: var(--studio-bg);
+    color: var(--studio-ink);
+    overscroll-behavior: none;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-font-smoothing: antialiased;
+  }
+}
+
+.studio-stage {
+  background-color: var(--studio-canvas-bg);
+  background-image: radial-gradient(circle at 1px 1px, rgba(71, 85, 105, 0.2) 1px, transparent 0);
+  background-size: 20px 20px;
+}
+
+.font-mono-num {
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
