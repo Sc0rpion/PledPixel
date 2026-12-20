@@ -110,6 +110,7 @@ export const HelpModal: React.FC<HelpModalProps> = ({ lang, open, onClose }) => 
                 <li>Dims every row above and below your active row so you never lose your place.</li>
                 <li>Use <strong>&lt; / &gt;</strong> (or <strong>↑ / ↓</strong> keys) to step from bottom to top.</li>
                 <li>Toggle <strong>→ RS / ← WS</strong> to set row 1 direction and auto-alternate subsequent rows.</li>
+                <li>Tap <strong>Fix</strong> to lock right side or wrong side for every row (no automatic alternating) — this also applies to PDF and TXT exports.</li>
                 <li>Shows the ready-to-read stitch breakdown (e.g., 3 White → 5 Yellow) with one-click copy.</li>
               </ul>
             </HelpSection>
@@ -237,6 +238,7 @@ export const HelpModal: React.FC<HelpModalProps> = ({ lang, open, onClose }) => 
                 <li>Все ряды выше и ниже активного <strong>затемняются</strong>, чтобы не сбиваться при взгляде на экран.</li>
                 <li>Стрелки <strong>&lt; / &gt;</strong> (или клавиши <strong>↑ / ↓</strong>) переключают ряд снизу вверх.</li>
                 <li>Кнопка <strong>→ лиц. / ← изн.</strong> задаёт направление 1-го ряда и автоматически чередует лицевые и изнаночные ряды.</li>
+                <li>Кнопка <strong>«Фикс»</strong> рядом фиксирует лицевую или изнаночную сторону для всех рядов без чередования — это же учитывается при экспорте в PDF и TXT.</li>
                 <li>Внизу выводится <strong>готовая текстовая расшифровка</strong> ряда (например: 3 Белый → 5 Жёлтый → 10 Зелёный). Кнопка копирования помещает её в буфер.</li>
                 <li>Кнопка с прицелом возвращает камеру ровно к текущему ряду.</li>
               </ul>
@@ -305,7 +307,7 @@ export const HelpModal: React.FC<HelpModalProps> = ({ lang, open, onClose }) => 
               <ul className="list-disc space-y-1 pl-4">
                 <li>Укажите плотность образца (столбиков и рядов в 10 см), расход на 100 столбиков, метраж/вес мотка и процент <strong>запаса</strong> (рекомендуется 10–15% на хвостики).</li>
                 <li>Если указать цену за моток, появится итоговая сумма (с округлением каждого цвета вверх до целого мотка).</li>
-                <li>В окне <strong>«Сетка»</strong> можно выставить форму клетки точно по вашей плотности вязания, чтобы схема на экране не была сплющенной.</li>
+                <li>В окне <strong>«Настройки»</strong> можно выставить форму клетки точно по вашей плотности вязания, чтобы схема на экране не была сплющенной.</li>
               </ul>
             </HelpSection>
 

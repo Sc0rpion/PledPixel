@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { ModalShell } from './ModalShell';
 import { AppLanguage, PlaidColor, YarnSettings } from '../../types/plaid';
 import { calculateYarn } from '../../core/gridOps';
@@ -14,6 +14,28 @@ interface YarnModalProps {
   colorCounts: Record<number, number>;
   yarn: YarnSettings;
   onUpdateYarn: (patch: Partial<YarnSettings>) => void;
+}
+
+const YARN_KEYS: Array<keyof YarnSettings> = [
+  'cols10',
+  'rows10',
+  'meters100',
+  'skeinMeters',
+  'skeinGrams',
+  'skeinPrice',
+  'reservePct',
+];
+
+function toDrafts(yarn: YarnSettings): Record<keyof YarnSettings, string> {
+  return {
+    cols10: String(yarn.cols10),
+    rows10: String(yarn.rows10),
+    meters100: String(yarn.meters100),
+    skeinMeters: String(yarn.skeinMeters),
+    skeinGrams: String(yarn.skeinGrams),
+    skeinPrice: String(yarn.skeinPrice),
+    reservePct: String(yarn.reservePct),
+  };
 }
 
 export const YarnModal: React.FC<YarnModalProps> = ({
@@ -32,6 +54,36 @@ export const YarnModal: React.FC<YarnModalProps> = ({
   const currency = getCurrencySymbol(lang);
   const locale = getLocale(lang);
 
+  const [drafts, setDrafts] = useState<Record<keyof YarnSettings, string>>(() => toDrafts(yarn));
+
+  useEffect(() => {
+    if (open) {
+      setDrafts(toDrafts(yarn));
+    }
+    // Reset drafts whenever modal opens so external updates (e.g. JSON import) reflect immediately
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
+
+  // Keep draft in sync if yarn changes externally while input isn't empty/transient
+  useEffect(() => {
+    if (!open) return;
+    setDrafts((prev) => {
+      let changed = false;
+      const next = { ...prev };
+      for (const k of YARN_KEYS) {
+        const parsed = parseFloat(prev[k]);
+        if (prev[k] !== '' && Number.isFinite(parsed) && parsed !== yarn[k]) {
+          // Only overwrite if user isn't typing a decimal suffix like "14."
+          if (!prev[k].endsWith('.')) {
+            next[k] = String(yarn[k]);
+            changed = true;
+          }
+        }
+      }
+      return changed ? next : prev;
+    });
+  }, [open, yarn]);
+
   const summary = useMemo(
     () => calculateYarn(width, height, colors, colorCounts, yarn),
     [width, height, colors, colorCounts, yarn]
@@ -42,10 +94,29 @@ export const YarnModal: React.FC<YarnModalProps> = ({
       {label}
       <input
         type="number"
+        inputMode="decimal"
         min={min}
         step={step}
-        value={yarn[key]}
-        onChange={(e) => onUpdateYarn({ [key]: Math.max(min, parseFloat(e.target.value) || 0) })}
+        data-testid={`yarn-input-${key}`}
+        value={drafts[key]}
+        onChange={(e) => {
+          const raw = e.target.value;
+          setDrafts((prev) => ({ ...prev, [key]: raw }));
+          if (raw === '') return;
+          const parsed = parseFloat(raw);
+          if (Number.isFinite(parsed) && parsed >= min) {
+            onUpdateYarn({ [key]: parsed });
+          }
+        }}
+        onBlur={() => {
+          const raw = drafts[key].trim();
+          const parsed = parseFloat(raw);
+          const valid = raw !== '' && Number.isFinite(parsed) ? Math.max(min, parsed) : Math.max(min, yarn[key]);
+          setDrafts((prev) => ({ ...prev, [key]: String(valid) }));
+          if (valid !== yarn[key]) {
+            onUpdateYarn({ [key]: valid });
+          }
+        }}
         className="font-mono-num rounded-lg border border-[#d8dfe8] px-2.5 py-1.5 text-[13.5px] text-[#162032] focus:border-[#1f3b5c] focus:outline-none"
       />
     </label>

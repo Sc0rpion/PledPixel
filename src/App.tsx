@@ -588,10 +588,10 @@ export default function App() {
   );
 
   const handleExportPdf = useCallback(
-    (opts: PdfExportOptions) => {
+    async (opts: PdfExportOptions) => {
       const en = settings.lang === 'en';
       try {
-        const res = exportBlanketPdf(
+        const res = await exportBlanketPdf(
           gridRef.current,
           width,
           height,
@@ -834,6 +834,21 @@ export default function App() {
           onToggleStartSide={() =>
             setTracker((t) => ({ ...t, startSide: t.startSide === 'rs' ? 'ws' : 'rs' }))
           }
+          onToggleLockSide={() =>
+            setTracker((t) => {
+              const nextLock = !t.lockSide;
+              showToast(
+                isEn
+                  ? nextLock
+                    ? `Locked: ${t.startSide === 'rs' ? '→ RS' : '← WS'}`
+                    : 'Auto-alternate RS / WS'
+                  : nextLock
+                    ? `Фикс: ${t.startSide === 'rs' ? '→ лицевые' : '← изнаночные'}`
+                    : 'Чередование лиц. / изн.'
+              );
+              return { ...t, lockSide: nextLock };
+            })
+          }
           onFocusRow={() => canvasRef.current?.focusRow(tracker.row, true)}
           onCopyText={(text) => {
             navigator.clipboard?.writeText(text).then(
@@ -999,13 +1014,17 @@ export default function App() {
         onChangeName={setProjectName}
         storageStatus={storageStatus}
         settings={settings}
+        tracker={tracker}
         onUpdateSettings={handleUpdateSettings}
+        onUpdateTracker={handleUpdateTracker}
         onExportJson={handleExportJson}
         onImportJsonFile={handleImportJsonFile}
-        onExportPng={() =>
-          exportBlanketPng(gridRef.current, width, height, colors, settings, yarn, projectName)
-        }
-        onExportPdf={handleExportPdf}
+        onExportPng={() => {
+          void exportBlanketPng(gridRef.current, width, height, colors, settings, yarn, projectName);
+        }}
+        onExportPdf={(opts) => {
+          void handleExportPdf(opts);
+        }}
         onExportTxt={() =>
           exportWrittenPatternTxt(
             gridRef.current,

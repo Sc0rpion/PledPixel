@@ -377,7 +377,12 @@ export function calculateYarn(
   };
 }
 
-export function getRowDirection(row1Indexed: number, startSide: 'rs' | 'ws'): 'rs' | 'ws' {
+export function getRowDirection(
+  row1Indexed: number,
+  startSide: 'rs' | 'ws',
+  lockSide = false
+): 'rs' | 'ws' {
+  if (lockSide) return startSide;
   const isOdd = row1Indexed % 2 === 1;
   if (startSide === 'rs') return isOdd ? 'rs' : 'ws';
   return isOdd ? 'ws' : 'rs';
@@ -390,10 +395,11 @@ export function generateRowInstructions(
   row1Indexed: number,
   colors: PlaidColor[],
   startSide: 'rs' | 'ws',
-  lang: 'ru' | 'en' = 'ru'
+  lang: 'ru' | 'en' = 'ru',
+  lockSide = false
 ): { direction: 'rs' | 'ws'; runs: RowInstructionRun[]; text: string } {
   const r = Math.max(0, Math.min(height - 1, row1Indexed - 1));
-  const direction = getRowDirection(row1Indexed, startSide);
+  const direction = getRowDirection(row1Indexed, startSide, lockSide);
   const colorMap = new Map(colors.map((c) => [c.id, c]));
   const runs: RowInstructionRun[] = [];
 

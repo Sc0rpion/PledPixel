@@ -76,7 +76,7 @@ export const TopBar: React.FC<TopBarProps> = ({
         className="flex min-w-0 items-center gap-0.5 sm:gap-1"
       >
         {isEditing && (
-          <div className="mr-0.5 flex items-center gap-0 border-r border-[#e5eaf0] pr-0.5 sm:mr-1 sm:gap-0.5 sm:pr-2">
+          <div className="mr-0 flex items-center gap-0 border-r border-[#e5eaf0] pr-0.5 sm:mr-1 sm:gap-0.5 sm:pr-2">
             <button
               type="button"
               onClick={onUndo}
@@ -87,7 +87,7 @@ export const TopBar: React.FC<TopBarProps> = ({
                   : `Отменить (Ctrl+Z)${undoCount ? ` · шагов: ${undoCount}` : ''}`
               }
               aria-label={isEn ? 'Undo' : 'Отменить'}
-              className="inline-flex h-8 w-7 shrink-0 items-center justify-center rounded-lg text-[#162032] transition-colors hover:bg-[#f1f4f8] disabled:opacity-35 disabled:hover:bg-transparent cursor-pointer sm:h-9 sm:w-9"
+              className="inline-flex h-8 w-6 shrink-0 items-center justify-center rounded-lg text-[#162032] transition-colors hover:bg-[#f1f4f8] disabled:opacity-35 disabled:hover:bg-transparent cursor-pointer sm:h-9 sm:w-9"
             >
               <Undo2 className="h-4 w-4" />
             </button>
@@ -101,7 +101,7 @@ export const TopBar: React.FC<TopBarProps> = ({
                   : `Повторить (Ctrl+Y)${redoCount ? ` · шагов: ${redoCount}` : ''}`
               }
               aria-label={isEn ? 'Redo' : 'Повторить'}
-              className="inline-flex h-8 w-7 shrink-0 items-center justify-center rounded-lg text-[#162032] transition-colors hover:bg-[#f1f4f8] disabled:opacity-35 disabled:hover:bg-transparent cursor-pointer sm:h-9 sm:w-9"
+              className="inline-flex h-8 w-6 shrink-0 items-center justify-center rounded-lg text-[#162032] transition-colors hover:bg-[#f1f4f8] disabled:opacity-35 disabled:hover:bg-transparent cursor-pointer sm:h-9 sm:w-9"
             >
               <Redo2 className="h-4 w-4" />
             </button>
@@ -118,14 +118,14 @@ export const TopBar: React.FC<TopBarProps> = ({
               : 'Ряды — трекер вязания (пошаговая подсветка и описание)'
           }
           aria-label={isEn ? 'Rows' : 'Ряды'}
-          className={`inline-flex h-8 w-7 shrink-0 items-center justify-center gap-1.5 rounded-lg border text-[12.5px] font-semibold whitespace-nowrap transition-colors cursor-pointer sm:h-9 sm:w-auto sm:px-2.5 ${
+          className={`inline-flex h-8 w-6 shrink-0 items-center justify-center gap-1.5 rounded-lg border text-[12.5px] font-semibold whitespace-nowrap transition-colors cursor-pointer sm:h-9 sm:w-9 lg:w-auto lg:px-2.5 ${
             trackerActive
               ? 'border-[#266b47] bg-[#edf6f1] text-[#1d5739]'
               : 'border-transparent text-[#334155] hover:bg-[#f1f4f8]'
           }`}
         >
           <Rows3 className="h-4 w-4 shrink-0" />
-          <span className="hidden md:inline">{isEn ? 'Rows' : 'Ряды'}</span>
+          <span className="hidden lg:inline">{isEn ? 'Rows' : 'Ряды'}</span>
         </button>
 
         {isEditing && (
@@ -135,10 +135,10 @@ export const TopBar: React.FC<TopBarProps> = ({
               onClick={onOpenBlocks}
               title={isEn ? 'Block library & editor' : 'Библиотека и редактор блоков'}
               aria-label={isEn ? 'Blocks' : 'Блоки'}
-              className="inline-flex h-8 w-7 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-transparent text-[12.5px] font-semibold text-[#334155] whitespace-nowrap transition-colors hover:bg-[#f1f4f8] cursor-pointer sm:h-9 sm:w-auto sm:px-2.5"
+              className="inline-flex h-8 w-6 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-transparent text-[12.5px] font-semibold text-[#334155] whitespace-nowrap transition-colors hover:bg-[#f1f4f8] cursor-pointer sm:h-9 sm:w-9 lg:w-auto lg:px-2.5"
             >
               <LayoutGrid className="h-4 w-4 shrink-0" />
-              <span className="hidden sm:inline">{isEn ? 'Blocks' : 'Блоки'}</span>
+              <span className="hidden lg:inline">{isEn ? 'Blocks' : 'Блоки'}</span>
             </button>
 
             <button
@@ -146,10 +146,10 @@ export const TopBar: React.FC<TopBarProps> = ({
               onClick={onOpenImageImport}
               title={isEn ? 'Import image to chart' : 'Импорт картинки в схему'}
               aria-label={isEn ? 'Import image' : 'Импорт фото'}
-              className="hidden h-9 shrink-0 items-center gap-1.5 rounded-lg border border-transparent px-2.5 text-[12.5px] font-semibold text-[#334155] whitespace-nowrap transition-colors hover:bg-[#f1f4f8] cursor-pointer sm:inline-flex"
+              className="hidden h-9 shrink-0 items-center gap-1.5 rounded-lg border border-transparent px-2 text-[12.5px] font-semibold text-[#334155] whitespace-nowrap transition-colors hover:bg-[#f1f4f8] cursor-pointer md:inline-flex md:w-9 md:justify-center md:px-0 xl:w-auto xl:px-2.5"
             >
               <ImagePlus className="h-4 w-4 shrink-0" />
-              <span className="hidden lg:inline">{isEn ? 'Photo' : 'Фото'}</span>
+              <span className="hidden xl:inline">{isEn ? 'Photo' : 'Фото'}</span>
             </button>
           </>
         )}
@@ -159,10 +159,10 @@ export const TopBar: React.FC<TopBarProps> = ({
           onClick={onOpenYarn}
           title={isEn ? 'Yarn consumption calculator' : 'Расчёт расхода пряжи'}
           aria-label={isEn ? 'Yarn' : 'Нитки'}
-          className="inline-flex h-8 w-7 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-transparent text-[12.5px] font-semibold text-[#334155] whitespace-nowrap transition-colors hover:bg-[#f1f4f8] cursor-pointer sm:h-9 sm:w-auto sm:px-2.5"
+          className="inline-flex h-8 w-6 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-transparent text-[12.5px] font-semibold text-[#334155] whitespace-nowrap transition-colors hover:bg-[#f1f4f8] cursor-pointer sm:h-9 sm:w-9 lg:w-auto lg:px-2.5"
         >
           <Calculator className="h-4 w-4 shrink-0" />
-          <span className="hidden md:inline">{isEn ? 'Yarn' : 'Нитки'}</span>
+          <span className="hidden lg:inline">{isEn ? 'Yarn' : 'Нитки'}</span>
         </button>
 
         <button
@@ -172,25 +172,26 @@ export const TopBar: React.FC<TopBarProps> = ({
           title={
             isEn
               ? isEditing
-                ? 'Language, canvas size & grid'
-                : 'Language, grid & aspect ratio'
+                ? 'Settings: language, canvas size & grid'
+                : 'Settings: language, grid & aspect ratio'
               : isEditing
-                ? 'Язык, размер полотна и сетка'
-                : 'Язык, вид сетки и пропорции'
+                ? 'Настройки: язык, размер полотна и сетка'
+                : 'Настройки: язык, вид сетки и пропорции'
           }
-          aria-label={isEn ? 'Settings' : 'Настройки и сетка'}
-          className="inline-flex h-8 w-7 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-transparent text-[12.5px] font-semibold text-[#334155] whitespace-nowrap transition-colors hover:bg-[#f1f4f8] cursor-pointer sm:h-9 sm:w-auto sm:px-2.5"
+          aria-label={isEn ? 'Settings' : 'Настройки'}
+          className="inline-flex h-8 w-6 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-transparent text-[12.5px] font-semibold text-[#334155] whitespace-nowrap transition-colors hover:bg-[#f1f4f8] cursor-pointer sm:h-9 sm:w-9 lg:w-auto lg:px-2.5"
         >
           <SlidersHorizontal className="h-4 w-4 shrink-0" />
-          <span className="hidden md:inline">{isEn ? 'Grid' : 'Сетка'}</span>
+          <span className="hidden lg:inline">{isEn ? 'Settings' : 'Настройки'}</span>
         </button>
 
         <button
           type="button"
           onClick={onOpenHelp}
+          data-testid="btn-open-help"
           title={isEn ? 'Help & feature guide' : 'Справка по всем функциям'}
           aria-label={isEn ? 'Help' : 'Справка'}
-          className="hidden h-8 w-7 shrink-0 items-center justify-center rounded-lg border border-transparent text-[#5b687c] transition-colors hover:bg-[#f1f4f8] hover:text-[#162032] cursor-pointer sm:inline-flex sm:h-9 sm:w-9"
+          className="inline-flex h-8 w-6 shrink-0 items-center justify-center rounded-lg border border-transparent text-[#5b687c] transition-colors hover:bg-[#f1f4f8] hover:text-[#162032] cursor-pointer sm:h-9 sm:w-9"
         >
           <HelpCircle className="h-4 w-4 shrink-0" />
         </button>
@@ -212,7 +213,7 @@ export const TopBar: React.FC<TopBarProps> = ({
                 ? 'Завершить редактирование и перейти в режим просмотра'
                 : 'Включить режим редактирования (откроет инструменты и выбор цветов)'
           }
-          className={`inline-flex h-8 shrink-0 items-center gap-1 rounded-lg px-2 text-[12px] font-bold whitespace-nowrap transition-colors cursor-pointer sm:h-9 sm:gap-1.5 sm:px-3 sm:text-[12.5px] ${
+          className={`inline-flex h-8 shrink-0 items-center gap-1 rounded-lg px-1.5 text-[12px] font-bold whitespace-nowrap transition-colors cursor-pointer sm:h-9 sm:gap-1.5 sm:px-3 sm:text-[12.5px] ${
             isEditing
               ? 'bg-[#266b47] text-white hover:bg-[#1d5739]'
               : 'bg-[#c8643c] text-white hover:bg-[#b25531]'

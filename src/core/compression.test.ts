@@ -53,6 +53,7 @@ test('parseProjectData accepts both legacy v4 JSON grid and v5 RLE payload', () 
   assert.equal(h4.height, 200);
   assert.equal(h4.settings.aspect, 1.25);
   assert.equal(h4.settings.showGrid, false);
+  assert.equal(h4.tracker.lockSide, false);
   assert.deepEqual(Array.from(h4.grid), Array.from(grid));
 
   const v5 = serializeProjectV5({
@@ -61,12 +62,14 @@ test('parseProjectData accepts both legacy v4 JSON grid and v5 RLE payload', () 
     height: 200,
     settings: DEFAULT_SETTINGS,
     yarn: DEFAULT_YARN,
-    tracker: DEFAULT_TRACKER,
+    tracker: { ...DEFAULT_TRACKER, startSide: 'ws', lockSide: true },
     colors: DEFAULT_COLORS,
     customBlocks: buildDefaultBlocks(),
     grid,
   });
   const h5 = parseProjectData(v5);
   assert.equal(h5.name, 'Test Blanket');
+  assert.equal(h5.tracker.startSide, 'ws');
+  assert.equal(h5.tracker.lockSide, true);
   assert.deepEqual(Array.from(h5.grid), Array.from(grid));
 });

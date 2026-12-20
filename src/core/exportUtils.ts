@@ -8,15 +8,37 @@ import {
 } from '../types/plaid';
 import { calculateYarn, countColors, generateRowInstructions, hexToRgb } from './gridOps';
 import { getBrandParts, getCurrencySymbol, getLocale, getUnitLabels } from './i18n';
+import { PROJECT_URL } from './defaults';
 
 let cachedLogoImg: HTMLImageElement | null = null;
+let logoLoadPromise: Promise<HTMLImageElement | null> | null = null;
+
+function ensureLogoLoaded(): Promise<HTMLImageElement | null> {
+  if (typeof Image === 'undefined') return Promise.resolve(null);
+  if (cachedLogoImg && cachedLogoImg.complete && cachedLogoImg.naturalWidth > 0) {
+    return Promise.resolve(cachedLogoImg);
+  }
+  if (logoLoadPromise) return logoLoadPromise;
+  logoLoadPromise = new Promise((resolve) => {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    const timer = setTimeout(() => resolve(null), 1500);
+    img.onload = () => {
+      clearTimeout(timer);
+      cachedLogoImg = img;
+      resolve(img);
+    };
+    img.onerror = () => {
+      clearTimeout(timer);
+      resolve(null);
+    };
+    img.src = './logo-icon.png';
+  });
+  return logoLoadPromise;
+}
+
 if (typeof Image !== 'undefined') {
-  const img = new Image();
-  img.crossOrigin = 'anonymous';
-  img.onload = () => {
-    cachedLogoImg = img;
-  };
-  img.src = './logo-icon.png';
+  void ensureLogoLoaded();
 }
 
 export function triggerDownload(blob: Blob, filename: string): void {
@@ -61,9 +83,9 @@ function buildOffscreenBlanket(
 }
 
 /**
- * Fast offscreen-blitted PNG export with optional legend, rulers, and yarn stats.
+ * Fast offscreen-blitted PNG export with logo, brand name, project URL, and optional legend/yarn stats.
  */
-export function exportBlanketPng(
+export async function exportBlanketPng(
   grid: Uint16Array,
   width: number,
   height: number,
@@ -71,22 +93,26 @@ export function exportBlanketPng(
   settings: PlaidSettings,
   yarn: YarnSettings,
   projectName: string
-): void {
+): Promise<void> {
+  const logoImg = await ensureLogoLoaded();
   const cw = Math.max(4, Math.min(18, Math.floor(3600 / Math.max(width, height * settings.aspect))));
   const ch = cw * settings.aspect;
   const padLeft = 44;
   const padRight = 32;
-  const padTop = settings.pngLegend ? 54 : 34;
-  const padBottom = 38;
+  const padTop = settings.pngLegend ? 72 : 34;
+  const padBottom = 34;
 
   const counts = countColors(grid, colors);
   const summary = calculateYarn(width, height, colors, counts, yarn);
   const legendCols = Math.max(1, Math.min(4, Math.floor((width * cw) / 210)));
   const legendRows = settings.pngLegend ? Math.ceil(colors.length / legendCols) : 0;
-  const legendHeight = settings.pngLegend ? legendRows * 26 + 24 : 0;
+  const legendHeight = settings.pngLegend ? legendRows * 26 + 18 : 0;
+  const brandBarHeight = 46;
 
-  const canvasW = Math.round(width * cw + padLeft + padRight);
-  const canvasH = Math.round(height * ch + padTop + padBottom + legendHeight);
+  const canvasW = Math.max(560, Math.round(width * cw + padLeft + padRight));
+  const chartDrawW = width * cw;
+  const chartOffsetX = padLeft + Math.max(0, Math.round((canvasW - padLeft - padRight - chartDrawW) / 2));
+  const canvasH = Math.round(height * ch + padTop + padBottom + legendHeight + brandBarHeight);
 
   const off = buildOffscreenBlanket(grid, width, height, colors);
 
@@ -107,21 +133,40 @@ export function exportBlanketPng(
     ctx.font = '700 18px system-ui, -apple-system, sans-serif';
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
-    ctx.fillText(projectName || (isEn ? `Blanket ${width}×${height}` : `Плед ${width}×${height}`), padLeft, 24);
+    ctx.fillText(projectName || (isEn ? `Blanket ${width}×${height}` : `Плед ${width}×${height}`), chartOffsetX, 22);
     ctx.fillStyle = '#5b687c';
     ctx.font = '500 12px system-ui, -apple-system, sans-serif';
     ctx.fillText(
       isEn
         ? `${width}×${height} st · ~${summary.widthCm}×${summary.heightCm} cm · total ~${summary.totalMeters} m yarn (reserve +${yarn.reservePct}%)`
         : `${width}×${height} кл. · ~${summary.widthCm}×${summary.heightCm} см · всего ~${summary.totalMeters} м пряжи (запас +${yarn.reservePct}%)`,
-      padLeft,
-      42
+      chartOffsetX,
+      40
     );
+
+    // Top-right mini brand lockup
+    ctx.save();
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'middle';
+    ctx.font = '800 15px system-ui, -apple-system, sans-serif';
+    const accentW = ctx.measureText(brand.accent).width;
+    const primaryW = ctx.measureText(brand.primary).width;
+    const rightEdge = canvasW - padRight;
+    ctx.fillStyle = '#c8643c';
+    ctx.fillText(brand.accent, rightEdge, 24);
+    ctx.fillStyle = '#201a16';
+    ctx.fillText(brand.primary, rightEdge - accentW, 24);
+    if (logoImg && logoImg.complete && logoImg.naturalWidth > 0) {
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(logoImg, rightEdge - accentW - primaryW - 34, 10, 28, 28);
+      ctx.imageSmoothingEnabled = true;
+    }
+    ctx.restore();
   }
 
   // Blit blanket sharply
   ctx.imageSmoothingEnabled = false;
-  ctx.drawImage(off, padLeft, padTop, width * cw, height * ch);
+  ctx.drawImage(off, chartOffsetX, padTop, chartDrawW, height * ch);
 
   // Fine grid
   if (settings.showGrid && cw >= 5) {
@@ -129,14 +174,14 @@ export function exportBlanketPng(
     ctx.lineWidth = 0.5;
     ctx.beginPath();
     for (let c = 0; c <= width; c++) {
-      const x = padLeft + c * cw;
+      const x = chartOffsetX + c * cw;
       ctx.moveTo(x, padTop);
       ctx.lineTo(x, padTop + height * ch);
     }
     for (let r = 0; r <= height; r++) {
       const y = padTop + r * ch;
-      ctx.moveTo(padLeft, y);
-      ctx.lineTo(padLeft + width * cw, y);
+      ctx.moveTo(chartOffsetX, y);
+      ctx.lineTo(chartOffsetX + chartDrawW, y);
     }
     ctx.stroke();
   }
@@ -151,7 +196,7 @@ export function exportBlanketPng(
     ctx.textAlign = 'center';
     ctx.textBaseline = 'bottom';
     for (let c = settings.major; c <= width; c += settings.major) {
-      const x = padLeft + c * cw;
+      const x = chartOffsetX + c * cw;
       ctx.moveTo(x, padTop);
       ctx.lineTo(x, padTop + height * ch);
       ctx.fillText(String(c), x, padTop - 4);
@@ -161,9 +206,9 @@ export function exportBlanketPng(
     ctx.textBaseline = 'middle';
     for (let r = settings.major; r <= height; r += settings.major) {
       const y = padTop + (height - r) * ch;
-      ctx.moveTo(padLeft, y);
-      ctx.lineTo(padLeft + width * cw, y);
-      ctx.fillText(String(r), padLeft - 6, y);
+      ctx.moveTo(chartOffsetX, y);
+      ctx.lineTo(chartOffsetX + chartDrawW, y);
+      ctx.fillText(String(r), chartOffsetX - 6, y);
     }
     ctx.stroke();
   }
@@ -171,19 +216,19 @@ export function exportBlanketPng(
   // Border
   ctx.strokeStyle = 'rgba(15, 23, 42, 0.65)';
   ctx.lineWidth = 1.5;
-  ctx.strokeRect(padLeft, padTop, width * cw, height * ch);
+  ctx.strokeRect(chartOffsetX, padTop, chartDrawW, height * ch);
 
   // Legend
   if (settings.pngLegend) {
-    const startY = padTop + height * ch + padBottom + 4;
-    const colWidth = (width * cw) / legendCols;
+    const startY = padTop + height * ch + padBottom;
+    const colWidth = chartDrawW / legendCols;
     ctx.font = '600 12px system-ui, -apple-system, sans-serif';
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
     summary.rows.forEach((row, idx) => {
       const colIdx = idx % legendCols;
       const rowIdx = Math.floor(idx / legendCols);
-      const x = padLeft + colIdx * colWidth;
+      const x = chartOffsetX + colIdx * colWidth;
       const y = startY + rowIdx * 26 + 10;
       ctx.fillStyle = row.color.hex;
       ctx.fillRect(x, y - 7, 14, 14);
@@ -197,20 +242,62 @@ export function exportBlanketPng(
         y
       );
     });
-
-    // Brand mark right edge
-    ctx.textAlign = 'right';
-    ctx.font = '700 12px system-ui, -apple-system, sans-serif';
-    ctx.fillStyle = '#c8643c';
-    ctx.fillText(brand.accent, padLeft + width * cw, startY + 10);
-    const pxW = ctx.measureText(brand.accent).width;
-    ctx.fillStyle = '#201a16';
-    ctx.fillText(brand.primary, padLeft + width * cw - pxW, startY + 10);
   }
+
+  // Brand footer bar (always shown on PNG: logo + name + project link)
+  const barTop = canvasH - brandBarHeight;
+  ctx.fillStyle = '#faf7f4';
+  ctx.fillRect(0, barTop, canvasW, brandBarHeight);
+  ctx.strokeStyle = '#e5dfd7';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(0, barTop);
+  ctx.lineTo(canvasW, barTop);
+  ctx.stroke();
+
+  const barMidY = barTop + brandBarHeight / 2;
+  let bx = padLeft;
+  if (logoImg && logoImg.complete && logoImg.naturalWidth > 0) {
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(logoImg, bx, barMidY - 13, 26, 26);
+    ctx.imageSmoothingEnabled = true;
+    bx += 34;
+  }
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  ctx.font = '800 14px system-ui, -apple-system, sans-serif';
+  ctx.fillStyle = '#201a16';
+  ctx.fillText(brand.primary, bx, barMidY);
+  const pW = ctx.measureText(brand.primary).width;
+  ctx.fillStyle = '#c8643c';
+  ctx.fillText(brand.accent, bx + pW, barMidY);
+
+  ctx.textAlign = 'right';
+  ctx.font = '600 12px system-ui, -apple-system, sans-serif';
+  ctx.fillStyle = '#1f3b5c';
+  ctx.fillText(PROJECT_URL, canvasW - padRight, barMidY);
 
   cv.toBlob((blob) => {
     if (blob) triggerDownload(blob, `${isEn ? 'blanket_chart' : 'shema_pleda'}_${width}x${height}.png`);
   }, 'image/png');
+}
+
+function formatRowModeNote(tracker: TrackerState, lang: AppLanguage): string {
+  const isEn = lang === 'en';
+  if (tracker.lockSide) {
+    if (isEn) {
+      return tracker.startSide === 'rs'
+        ? 'All rows locked — Right side (→)'
+        : 'All rows locked — Wrong side (←)';
+    }
+    return tracker.startSide === 'rs'
+      ? 'Все ряды зафиксированы — лицевые (→)'
+      : 'Все ряды зафиксированы — изнаночные (←)';
+  }
+  if (isEn) {
+    return `Row 1 — ${tracker.startSide === 'rs' ? 'Right side (→)' : 'Wrong side (←)'}, alternating`;
+  }
+  return `1-й ряд — ${tracker.startSide === 'rs' ? 'лицевой (→)' : 'изнаночный (←)'}, с чередованием`;
 }
 
 export function exportWrittenPatternTxt(
@@ -224,21 +311,33 @@ export function exportWrittenPatternTxt(
 ): void {
   const isEn = lang === 'en';
   const brand = getBrandParts(lang);
+  const modeNote = formatRowModeNote(tracker, lang);
   const lines: string[] = isEn
     ? [
         `${brand.full} — ${projectName || `Blanket ${width}×${height}`}`,
+        PROJECT_URL,
         `Size: ${width} stitches × ${height} rows`,
-        `Row count: bottom to top, Row 1 — ${tracker.startSide === 'rs' ? 'Right side (→)' : 'Wrong side (←)'}`,
+        `Row count: bottom to top, ${modeNote}`,
         '',
       ]
     : [
         `${brand.full} (PLEDPIXEL) — ${projectName || `Плед ${width}×${height}`}`,
+        PROJECT_URL,
         `Размер: ${width} столбиков × ${height} рядов`,
-        `Счёт рядов: снизу вверх, 1-й ряд — ${tracker.startSide === 'rs' ? 'лицевой (→)' : 'изнаночный (←)'}`,
+        `Счёт рядов: снизу вверх, ${modeNote}`,
         '',
       ];
   for (let row = 1; row <= height; row++) {
-    const info = generateRowInstructions(grid, width, height, row, colors, tracker.startSide, lang);
+    const info = generateRowInstructions(
+      grid,
+      width,
+      height,
+      row,
+      colors,
+      tracker.startSide,
+      lang,
+      tracker.lockSide
+    );
     lines.push(info.text);
   }
   const blob = new Blob([lines.join('\n')], { type: 'text/plain;charset=utf-8' });
@@ -310,6 +409,30 @@ function createA4Canvas(landscape: boolean): { cv: HTMLCanvasElement; ctx: Canva
   return { cv, ctx, W, H };
 }
 
+interface LinkRectPx {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+function addPdfLinkPx(
+  doc: jsPDF,
+  rect: LinkRectPx,
+  canvasW: number,
+  canvasH: number,
+  pageWmm: number,
+  pageHmm: number
+): void {
+  doc.link(
+    (rect.x / canvasW) * pageWmm,
+    (rect.y / canvasH) * pageHmm,
+    (rect.w / canvasW) * pageWmm,
+    (rect.h / canvasH) * pageHmm,
+    { url: PROJECT_URL }
+  );
+}
+
 function drawPdfFooter(
   ctx: CanvasRenderingContext2D,
   W: number,
@@ -317,30 +440,66 @@ function drawPdfFooter(
   title: string,
   pageNum: number,
   totalPages: number,
-  lang: AppLanguage
-) {
+  lang: AppLanguage,
+  logoImg: HTMLImageElement | null
+): LinkRectPx {
   const brand = getBrandParts(lang);
+  ctx.save();
   ctx.strokeStyle = '#e2e8f0';
   ctx.lineWidth = 2;
   ctx.beginPath();
-  ctx.moveTo(96, H - 72);
-  ctx.lineTo(W - 96, H - 72);
+  ctx.moveTo(96, H - 74);
+  ctx.lineTo(W - 96, H - 74);
   ctx.stroke();
 
-  ctx.fillStyle = '#64748b';
-  ctx.font = '500 22px system-ui, -apple-system, sans-serif';
+  const midY = H - 39;
+  let lx = 96;
+  if (logoImg && logoImg.complete && logoImg.naturalWidth > 0) {
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(logoImg, lx, midY - 15, 30, 30);
+    ctx.imageSmoothingEnabled = true;
+    lx += 40;
+  }
+
   ctx.textBaseline = 'middle';
   ctx.textAlign = 'left';
-  ctx.fillText(`${brand.full} · ${title}`, 96, H - 40);
+  ctx.font = '800 22px system-ui, -apple-system, sans-serif';
+  ctx.fillStyle = '#201a16';
+  ctx.fillText(brand.primary, lx, midY);
+  const pW = ctx.measureText(brand.primary).width;
+  ctx.fillStyle = '#c8643c';
+  ctx.fillText(brand.accent, lx + pW, midY);
+  const aW = ctx.measureText(brand.accent).width;
+
+  const afterBrandX = lx + pW + aW + 12;
+  ctx.font = '500 21px system-ui, -apple-system, sans-serif';
+  ctx.fillStyle = '#64748b';
+  const maxTitleChars = W > 2000 ? 48 : 26;
+  const shortTitle = title.length > maxTitleChars ? title.slice(0, maxTitleChars - 1) + '…' : title;
+  const titlePrefix = `· ${shortTitle} · `;
+  ctx.fillText(titlePrefix, afterBrandX, midY);
+  const prefW = ctx.measureText(titlePrefix).width;
+
+  const urlX = afterBrandX + prefW;
+  ctx.font = '600 20px system-ui, -apple-system, sans-serif';
+  ctx.fillStyle = '#1f3b5c';
+  ctx.fillText(PROJECT_URL, urlX, midY);
+  const urlW = ctx.measureText(PROJECT_URL).width;
+
   ctx.textAlign = 'right';
+  ctx.font = '500 21px system-ui, -apple-system, sans-serif';
+  ctx.fillStyle = '#64748b';
   ctx.fillText(
     lang === 'en' ? `Page ${pageNum} of ${totalPages}` : `Страница ${pageNum} из ${totalPages}`,
     W - 96,
-    H - 40
+    midY
   );
+  ctx.restore();
+
+  return { x: urlX - 4, y: midY - 18, w: urlW + 8, h: 36 };
 }
 
-export function exportBlanketPdf(
+export async function exportBlanketPdf(
   grid: Uint16Array,
   width: number,
   height: number,
@@ -350,13 +509,15 @@ export function exportBlanketPdf(
   tracker: TrackerState,
   projectName: string,
   options: PdfExportOptions = { includeTiles: true, includeInstructions: true }
-): { pages: number; filename: string } {
+): Promise<{ pages: number; filename: string }> {
+  const logoImg = await ensureLogoLoaded();
   const lang = settings.lang;
   const isEn = lang === 'en';
   const brand = getBrandParts(lang);
   const units = getUnitLabels(lang);
   const locale = getLocale(lang);
   const currency = getCurrencySymbol(lang);
+  const modeNote = formatRowModeNote(tracker, lang);
 
   const title = projectName.trim() || (isEn ? `Blanket ${width}×${height}` : `Плед ${width}×${height}`);
   const dateStr = new Date().toLocaleDateString(locale, {
@@ -378,12 +539,30 @@ export function exportBlanketPdf(
   if (options.includeInstructions) {
     let i = 1;
     while (i <= height) {
-      const info = generateRowInstructions(grid, width, height, i, colors, tracker.startSide, lang);
+      const info = generateRowInstructions(
+        grid,
+        width,
+        height,
+        i,
+        colors,
+        tracker.startSide,
+        lang,
+        tracker.lockSide
+      );
       if (info.runs.length === 1) {
         const only = info.runs[0];
         let j = i;
         while (j + 1 <= height) {
-          const next = generateRowInstructions(grid, width, height, j + 1, colors, tracker.startSide, lang);
+          const next = generateRowInstructions(
+            grid,
+            width,
+            height,
+            j + 1,
+            colors,
+            tracker.startSide,
+            lang,
+            tracker.lockSide
+          );
           if (next.runs.length === 1 && next.runs[0].colorId === only.colorId) j++;
           else break;
         }
@@ -487,7 +666,8 @@ export function exportBlanketPdf(
       126
     );
 
-    // Right-aligned brand lockup
+    // Right-aligned brand lockup with logo + clickable URL
+    let headerUrlRect: LinkRectPx = { x: W - 96, y: 120, w: 0, h: 0 };
     ctx.save();
     {
       const rightX = W - 96;
@@ -497,16 +677,21 @@ export function exportBlanketPdf(
       const pixW = ctx.measureText(brand.accent).width;
       const pledW = ctx.measureText(brand.primary).width;
       ctx.fillStyle = '#c8643c';
-      ctx.fillText(brand.accent, rightX, 62);
+      ctx.fillText(brand.accent, rightX, 54);
       ctx.fillStyle = '#201a16';
-      ctx.fillText(brand.primary, rightX - pixW, 62);
+      ctx.fillText(brand.primary, rightX - pixW, 54);
       ctx.fillStyle = '#5f574f';
-      ctx.font = '600 17px system-ui, -apple-system, sans-serif';
-      ctx.fillText(brand.subtitle, rightX, 108);
-      if (cachedLogoImg && cachedLogoImg.complete && cachedLogoImg.naturalWidth > 0) {
-        const iconSize = 86;
+      ctx.font = '600 16px system-ui, -apple-system, sans-serif';
+      ctx.fillText(brand.subtitle, rightX, 98);
+      ctx.fillStyle = '#1f3b5c';
+      ctx.font = '600 18px system-ui, -apple-system, sans-serif';
+      ctx.fillText(PROJECT_URL, rightX, 122);
+      const uW = ctx.measureText(PROJECT_URL).width;
+      headerUrlRect = { x: rightX - uW - 4, y: 118, w: uW + 8, h: 28 };
+      if (logoImg && logoImg.complete && logoImg.naturalWidth > 0) {
+        const iconSize = 90;
         ctx.imageSmoothingEnabled = false;
-        ctx.drawImage(cachedLogoImg, rightX - pixW - pledW - iconSize - 20, 48, iconSize, iconSize);
+        ctx.drawImage(logoImg, rightX - Math.max(pixW + pledW, uW) - iconSize - 22, 48, iconSize, iconSize);
         ctx.imageSmoothingEnabled = true;
       }
     }
@@ -713,14 +898,14 @@ export function exportBlanketPdf(
           `Gauge: ${yarn.cols10} st × ${yarn.rows10} rows per 10 cm`,
           `Consumption per 100 st: ${yarn.meters100} m  ·  Reserve: +${yarn.reservePct}%`,
           `Skein specs: ${yarn.skeinMeters} m / ${yarn.skeinGrams} g${hasPrice ? ` · ${currency}${yarn.skeinPrice}` : ''}`,
-          `Cell ratio: ${settings.aspect.toFixed(2)}  ·  Row 1: ${tracker.startSide === 'rs' ? 'Right side (→)' : 'Wrong side (←)'}`,
+          `Cell ratio: ${settings.aspect.toFixed(2)}  ·  ${modeNote}`,
           `PDF contents: ${tiles.length} tiled chart pages, ${instrPages.length} instruction pages`,
         ]
       : [
           `Плотность образца: ${yarn.cols10} ст. × ${yarn.rows10} рядов в 10 см`,
           `Расход на 100 столбиков: ${yarn.meters100} м  ·  Запас на хвостики: +${yarn.reservePct}%`,
           `Параметры мотка: ${yarn.skeinMeters} м / ${yarn.skeinGrams} г${hasPrice ? ` · ${yarn.skeinPrice} ₽` : ''}`,
-          `Пропорция клетки: ${settings.aspect.toFixed(2)}  ·  Направление 1-го ряда: ${tracker.startSide === 'rs' ? 'лицевой (→)' : 'изнаночный (←)'}`,
+          `Пропорция клетки: ${settings.aspect.toFixed(2)}  ·  ${modeNote}`,
           `В комплекте PDF: ${tiles.length} стр. детальной сетки, ${instrPages.length} стр. описаний рядов`,
         ];
     ctx.fillStyle = '#334155';
@@ -729,8 +914,10 @@ export function exportBlanketPdf(
       ctx.fillText(line, rightX + 26, ty + 70 + idx * 34);
     });
 
-    drawPdfFooter(ctx, W, H, title, 1, totalPages, lang);
+    const footerUrlRect = drawPdfFooter(ctx, W, H, title, 1, totalPages, lang, logoImg);
     doc.addImage(cv.toDataURL('image/jpeg', 0.9), 'JPEG', 0, 0, 297, 210);
+    if (headerUrlRect.w > 0) addPdfLinkPx(doc, headerUrlRect, W, H, 297, 210);
+    addPdfLinkPx(doc, footerUrlRect, W, H, 297, 210);
   }
 
   /* ---------- PAGE 2+: Детальная сетка по фрагментам (A4 Landscape) ---------- */
@@ -843,8 +1030,9 @@ export function exportBlanketPdf(
     ctx.lineWidth = 3;
     ctx.strokeRect(ox, oy, drawW, drawH);
 
-    drawPdfFooter(ctx, W, H, title, pageNum, totalPages, lang);
+    const footerUrlRect = drawPdfFooter(ctx, W, H, title, pageNum, totalPages, lang, logoImg);
     doc.addImage(cv.toDataURL('image/jpeg', 0.88), 'JPEG', 0, 0, 297, 210);
+    addPdfLinkPx(doc, footerUrlRect, W, H, 297, 210);
   });
 
   /* ---------- LAST PAGE(S): Пошаговая текстовая инструкция (A4 Portrait) ---------- */
@@ -871,8 +1059,8 @@ export function exportBlanketPdf(
     ctx.font = '500 20px system-ui, -apple-system, sans-serif';
     ctx.fillText(
       isEn
-        ? `Bottom to top · Row 1 — ${tracker.startSide === 'rs' ? 'Right side (→)' : 'Wrong side (←)'} · Consecutive solid rows grouped`
-        : `Счёт снизу вверх · 1-й ряд — ${tracker.startSide === 'rs' ? 'лицевой (→)' : 'изнаночный (←)'} · Однотонные ряды объединены`,
+        ? `Bottom to top · ${modeNote} · Consecutive solid rows grouped`
+        : `Счёт снизу вверх · ${modeNote} · Однотонные ряды объединены`,
       84,
       98
     );
@@ -926,8 +1114,9 @@ export function exportBlanketPdf(
       curY += boxH + INSTR_GAP_Y;
     });
 
-    drawPdfFooter(ctx, W, H, title, pageNum, totalPages, lang);
+    const footerUrlRect = drawPdfFooter(ctx, W, H, title, pageNum, totalPages, lang, logoImg);
     doc.addImage(cv.toDataURL('image/jpeg', 0.88), 'JPEG', 0, 0, 210, 297);
+    addPdfLinkPx(doc, footerUrlRect, W, H, 210, 297);
   });
 
   const safeSlug = `${width}x${height}_${new Date().toISOString().slice(0, 10)}`;

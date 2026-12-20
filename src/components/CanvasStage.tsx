@@ -580,7 +580,7 @@ export const CanvasStage = forwardRef<CanvasStageHandle, CanvasStageProps>(funct
           ctx.lineWidth = 2;
           ctx.strokeRect(x0 - 1, rowTopY, pw + 2, syy);
 
-          const dir = getRowDirection(trk.row, trk.startSide);
+          const dir = getRowDirection(trk.row, trk.startSide, trk.lockSide);
           const u = getUnitLabels(settings.lang);
           const dirText = dir === 'rs' ? `${u.rowShort} ${trk.row} →` : `← ${u.rowShort} ${trk.row}`;
           const pillY = cl(rowBotY + 13, 30, vh - 46);

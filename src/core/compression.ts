@@ -129,6 +129,7 @@ export function normalizeTracker(raw: Partial<TrackerState> | undefined, height:
     row: Math.round(clampNum(raw?.row ?? DEFAULT_TRACKER.row, 1, Math.max(1, height), 1)),
     dimOpacity: clampNum(raw?.dimOpacity ?? DEFAULT_TRACKER.dimOpacity, 0.15, 0.85, DEFAULT_TRACKER.dimOpacity),
     startSide: raw?.startSide === 'ws' ? 'ws' : 'rs',
+    lockSide: Boolean(raw?.lockSide),
   };
 }
 

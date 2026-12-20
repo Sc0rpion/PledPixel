@@ -140,6 +140,18 @@ test('generateRowInstructions follows RS left-to-right and WS right-to-left', ()
   assert.equal(r2.runs[0].colorId, 2);
   assert.equal(r2.runs[0].count, 1);
   assert.equal(r2.runs[2].colorId, 0);
+
+  // When lockSide is true, row 2 stays RS (left-to-right) when startSide='rs'
+  const r2LockedRs = generateRowInstructions(g, w, h, 2, DEFAULT_COLORS, 'rs', 'ru', true);
+  assert.equal(r2LockedRs.direction, 'rs');
+  assert.equal(r2LockedRs.runs[0].colorId, 0);
+  assert.equal(r2LockedRs.runs[0].count, 2);
+
+  // When lockSide is true and startSide='ws', row 1 stays WS (right-to-left)
+  const r1LockedWs = generateRowInstructions(g, w, h, 1, DEFAULT_COLORS, 'ws', 'en', true);
+  assert.equal(r1LockedWs.direction, 'ws');
+  assert.equal(r1LockedWs.runs[0].colorId, 2);
+  assert.match(r1LockedWs.text, /Row 1 \(← WS\)/);
 });
 
 test('calculateYarn computes physical cm, reserve meters, skeins, grams, and cost', () => {

@@ -12,6 +12,7 @@ export const MAX_GRID_DIM = 400;
 export const MAX_CELLS = 160000;
 export const COOKIE_LIMIT_BYTES = 4096;
 export const COOKIE_SAFE_BUDGET = 3500;
+export const PROJECT_URL = 'https://sc0rpion.github.io/PledPixel/';
 
 export const STORAGE_KEY_V5 = 'plaid_project_v5';
 export const LEGACY_KEY_V4 = 'plaid_project_v4';
@@ -62,6 +63,7 @@ export const DEFAULT_TRACKER: TrackerState = {
   row: 1,
   dimOpacity: 0.52,
   startSide: 'rs',
+  lockSide: false,
 };
 
 export function buildInitialBase(width = DEFAULT_WIDTH, height = DEFAULT_HEIGHT): Uint16Array {

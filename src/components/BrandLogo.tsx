@@ -54,7 +54,7 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
       />
       <div
         className={`flex-col leading-none ${
-          variant === 'compact' ? 'hidden sm:flex' : 'flex'
+          variant === 'compact' ? 'hidden md:flex' : 'flex'
         }`}
       >
         <span className="whitespace-nowrap text-[12.5px] font-extrabold tracking-tight text-[#201a16] sm:text-[14.5px]">

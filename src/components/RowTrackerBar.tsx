@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { ChevronLeft, ChevronRight, Copy, Crosshair, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Copy, Crosshair, Lock, Unlock, X } from 'lucide-react';
 import { AppLanguage, PlaidColor, TrackerState } from '../types/plaid';
 import { generateRowInstructions } from '../core/gridOps';
 
@@ -13,6 +13,7 @@ interface RowTrackerBarProps {
   tracker: TrackerState;
   onChangeRow: (row: number) => void;
   onToggleStartSide: () => void;
+  onToggleLockSide: () => void;
   onFocusRow: () => void;
   onCopyText: (text: string) => void;
   onClose: () => void;
@@ -28,6 +29,7 @@ export const RowTrackerBar: React.FC<RowTrackerBarProps> = ({
   tracker,
   onChangeRow,
   onToggleStartSide,
+  onToggleLockSide,
   onFocusRow,
   onCopyText,
   onClose,
@@ -42,10 +44,11 @@ export const RowTrackerBar: React.FC<RowTrackerBarProps> = ({
         tracker.row,
         colors,
         tracker.startSide,
-        lang
+        lang,
+        tracker.lockSide
       ),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [gridRef, gridVersion, width, height, tracker.row, colors, tracker.startSide, lang]
+    [gridRef, gridVersion, width, height, tracker.row, colors, tracker.startSide, tracker.lockSide, lang]
   );
 
   return (
@@ -80,11 +83,16 @@ export const RowTrackerBar: React.FC<RowTrackerBarProps> = ({
 
           <button
             type="button"
+            data-testid="btn-tracker-side"
             onClick={onToggleStartSide}
             title={
-              isEn
-                ? 'Direction of row 1 (right side or wrong side)'
-                : 'Направление 1-го ряда (лицевой или изнаночный)'
+              tracker.lockSide
+                ? isEn
+                  ? 'Switch locked side (right side or wrong side)'
+                  : 'Переключить зафиксированную сторону (лицевая или изнаночная)'
+                : isEn
+                  ? 'Direction of row 1 (right side or wrong side)'
+                  : 'Направление 1-го ряда (лицевой или изнаночный)'
             }
             className="inline-flex h-7 shrink-0 items-center rounded-md border border-[#c7dfd0] bg-white px-1.5 text-[11px] font-semibold text-[#1d5739] whitespace-nowrap hover:bg-[#edf6f1] cursor-pointer sm:ml-0.5 sm:h-8 sm:px-2 sm:text-[11.5px]"
           >
@@ -106,6 +114,35 @@ export const RowTrackerBar: React.FC<RowTrackerBarProps> = ({
                   ? '→ лиц.'
                   : '← изн.'}
             </span>
+          </button>
+
+          <button
+            type="button"
+            data-testid="btn-tracker-lock-side"
+            aria-pressed={tracker.lockSide}
+            onClick={onToggleLockSide}
+            title={
+              tracker.lockSide
+                ? isEn
+                  ? 'Side is locked (same direction for every row). Click to alternate automatically.'
+                  : 'Сторона зафиксирована (одинаковое направление для всех рядов). Нажмите для чередования.'
+                : isEn
+                  ? 'Lock right or wrong side (do not alternate rows)'
+                  : 'Зафиксировать лицевую или изнаночную (не чередовать ряды)'
+            }
+            aria-label={isEn ? 'Lock side' : 'Фикс стороны'}
+            className={`inline-flex h-7 shrink-0 items-center gap-1 rounded-md border px-1.5 text-[11px] font-semibold whitespace-nowrap transition-colors cursor-pointer sm:h-8 sm:px-2 sm:text-[11.5px] ${
+              tracker.lockSide
+                ? 'border-[#266b47] bg-[#266b47] text-white hover:bg-[#1d5739]'
+                : 'border-[#c7dfd0] bg-white text-[#1d5739] hover:bg-[#edf6f1]'
+            }`}
+          >
+            {tracker.lockSide ? (
+              <Lock className="h-3 w-3 shrink-0" />
+            ) : (
+              <Unlock className="h-3 w-3 shrink-0 opacity-75" />
+            )}
+            <span>{isEn ? 'Fix' : 'Фикс'}</span>
           </button>
         </div>
 

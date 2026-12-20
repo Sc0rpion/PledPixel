@@ -32,6 +32,7 @@ export interface TrackerState {
   row: number; // 1-indexed from bottom
   dimOpacity: number;
   startSide: 'rs' | 'ws';
+  lockSide: boolean;
 }
 
 export interface CustomBlock {

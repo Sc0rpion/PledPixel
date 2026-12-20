@@ -9,9 +9,10 @@ import {
   Cookie,
   HelpCircle,
 } from 'lucide-react';
+import { Lock, Unlock } from 'lucide-react';
 import { ModalShell } from './ModalShell';
 import { BrandLogo } from '../BrandLogo';
-import { PlaidSettings, StorageStatus } from '../../types/plaid';
+import { PlaidSettings, StorageStatus, TrackerState } from '../../types/plaid';
 import { PdfExportOptions } from '../../core/exportUtils';
 import { getUnitLabels } from '../../core/i18n';
 
@@ -23,7 +24,9 @@ interface FileMenuModalProps {
   onChangeName: (name: string) => void;
   storageStatus: StorageStatus;
   settings: PlaidSettings;
+  tracker: TrackerState;
   onUpdateSettings: (patch: Partial<PlaidSettings>) => void;
+  onUpdateTracker: (patch: Partial<TrackerState>) => void;
   onExportJson: () => void;
   onImportJsonFile: (file: File) => void;
   onExportPng: () => void;
@@ -43,7 +46,9 @@ export const FileMenuModal: React.FC<FileMenuModalProps> = ({
   onChangeName,
   storageStatus,
   settings,
+  tracker,
   onUpdateSettings,
+  onUpdateTracker,
   onExportJson,
   onImportJsonFile,
   onExportPng,
@@ -160,9 +165,69 @@ export const FileMenuModal: React.FC<FileMenuModalProps> = ({
               className="h-4 w-4 accent-[#1f3b5c]"
             />
             {isEn
-              ? 'Row-by-row written instructions (→ RS / ← WS)'
-              : 'Пошаговое текстовое описание рядов (→ лиц. / ← изн.)'}
+              ? tracker.lockSide
+                ? `Row-by-row written instructions (all: ${tracker.startSide === 'rs' ? '→ RS' : '← WS'})`
+                : 'Row-by-row written instructions (→ RS / ← WS)'
+              : tracker.lockSide
+                ? `Пошаговое описание рядов (все: ${tracker.startSide === 'rs' ? '→ лиц.' : '← изн.'})`
+                : 'Пошаговое текстовое описание рядов (→ лиц. / ← изн.)'}
           </label>
+
+          {/* Row direction mode synced with tracker for PDF & TXT */}
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#dbe4ee] bg-white/80 px-2.5 py-2">
+            <span className="text-[11.5px] font-semibold text-[#334155]">
+              {isEn ? 'Rows (PDF & TXT):' : 'Ряды (PDF и TXT):'}
+            </span>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                data-testid="btn-export-side"
+                onClick={() =>
+                  onUpdateTracker({ startSide: tracker.startSide === 'rs' ? 'ws' : 'rs' })
+                }
+                className="inline-flex h-7 items-center rounded-md border border-[#d8dfe8] bg-white px-2 text-[11.5px] font-semibold text-[#162032] hover:bg-[#f1f4f8] cursor-pointer"
+              >
+                {tracker.lockSide
+                  ? isEn
+                    ? tracker.startSide === 'rs'
+                      ? '→ All RS'
+                      : '← All WS'
+                    : tracker.startSide === 'rs'
+                      ? '→ Все лиц.'
+                      : '← Все изн.'
+                  : isEn
+                    ? tracker.startSide === 'rs'
+                      ? 'Row 1: → RS'
+                      : 'Row 1: ← WS'
+                    : tracker.startSide === 'rs'
+                      ? '1-й: → лиц.'
+                      : '1-й: ← изн.'}
+              </button>
+              <button
+                type="button"
+                data-testid="btn-export-lock-side"
+                aria-pressed={tracker.lockSide}
+                onClick={() => onUpdateTracker({ lockSide: !tracker.lockSide })}
+                title={
+                  isEn
+                    ? 'Lock direction so PDF and TXT do not alternate rows'
+                    : 'Зафиксировать сторону, чтобы PDF и TXT не чередовали ряды'
+                }
+                className={`inline-flex h-7 items-center gap-1 rounded-md border px-2 text-[11.5px] font-semibold transition-colors cursor-pointer ${
+                  tracker.lockSide
+                    ? 'border-[#266b47] bg-[#266b47] text-white hover:bg-[#1d5739]'
+                    : 'border-[#d8dfe8] bg-white text-[#334155] hover:bg-[#f1f4f8]'
+                }`}
+              >
+                {tracker.lockSide ? (
+                  <Lock className="h-3 w-3 shrink-0" />
+                ) : (
+                  <Unlock className="h-3 w-3 shrink-0 opacity-75" />
+                )}
+                <span>{isEn ? 'Fix' : 'Фикс'}</span>
+              </button>
+            </div>
+          </div>
           <button
             type="button"
             data-testid="btn-export-pdf"

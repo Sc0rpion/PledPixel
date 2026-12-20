@@ -20,7 +20,7 @@
 
 **ПледПиксель** — полностью клиентское веб-приложение (работает на **GitHub Pages / `github.io`** без сервера и регистрации) для проектирования пиксельных схем вязаных пледов, пошагового отслеживания рядов, расчёта расхода пряжи и печати аккуратных отчётов в **PDF**.
 
-В разделе **Настройки (Сетка)** доступно переключение языка интерфейса:
+В разделе **Настройки** доступно переключение языка интерфейса:
 - **Русский** — название **`ПледПиксель`**
 - **English** — название **`PledPixel`**
 
@@ -116,7 +116,8 @@ npx tsx --test src/core/compression.test.ts src/core/gridOps.test.ts
     "active": false,
     "row": 1,
     "dimOpacity": 0.52,
-    "startSide": "rs"
+    "startSide": "rs",
+    "lockSide": false
   },
   "colors": [
     { "id": 0, "name": "Белый", "hex": "#fafaf8" },
@@ -178,7 +179,8 @@ npx tsx --test src/core/compression.test.ts src/core/gridOps.test.ts
 | `active` | `boolean` | `false` | Включён ли трекер рядов. |
 | `row` | `number` | `1` | Номер активного ряда (1-based снизу вверх). |
 | `dimOpacity` | `number` | `0.52` | Степень затемнения неактивных рядов (`0.15..0.85`). |
-| `startSide` | `"rs" \| "ws"` | `"rs"` | Направление 1-го ряда (`"rs"` — лицевой `→`, `"ws"` — изнаночный `←`). |
+| `startSide` | `"rs" \| "ws"` | `"rs"` | Направление 1-го ряда (или зафиксированной стороны при `lockSide: true`). |
+| `lockSide` | `boolean` | `false` | Зафиксировать лицевую/изнаночную сторону без чередования рядов (в трекере, PDF и TXT). |
 
 #### Как устроено сжатие `rle` и координаты сетки
 
@@ -335,7 +337,8 @@ Exported project files (`pled_pixel_<W>x<H>_<YYYY-MM-DD>.json` or `pled_<W>x<H>_
     "active": false,
     "row": 1,
     "dimOpacity": 0.52,
-    "startSide": "rs"
+    "startSide": "rs",
+    "lockSide": false
   },
   "colors": [
     { "id": 0, "name": "White", "hex": "#fafaf8" },
@@ -397,7 +400,8 @@ Exported project files (`pled_pixel_<W>x<H>_<YYYY-MM-DD>.json` or `pled_<W>x<H>_
 | `active` | `boolean` | `false` | Whether the row tracker bar is open. |
 | `row` | `number` | `1` | Active row number (1-indexed from bottom). |
 | `dimOpacity` | `number` | `0.52` | Dim opacity for inactive rows (`0.15..0.85`). |
-| `startSide` | `"rs" \| "ws"` | `"rs"` | Direction of row 1 (`"rs"` = right side `→`, `"ws"` = wrong side `←`). |
+| `startSide` | `"rs" \| "ws"` | `"rs"` | Direction of row 1 (or the pinned side when `lockSide: true`). |
+| `lockSide` | `boolean` | `false` | Lock RS/WS direction for all rows without alternating (tracker, PDF & TXT exports). |
 
 #### RLE Encoding & Coordinate Convention
 
