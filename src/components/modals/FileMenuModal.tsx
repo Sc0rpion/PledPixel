@@ -98,6 +98,57 @@ export const FileMenuModal: React.FC<FileMenuModalProps> = ({
           />
         </label>
 
+        {/* Project Save / Load (.json) */}
+        <section className="flex flex-col gap-2.5 rounded-xl border border-[#1f3b5c]/20 bg-[#f4f7fb] p-3.5">
+          <div className="flex flex-col gap-1">
+            <div className="text-[12.5px] font-bold text-[#162032]">
+              {isEn ? 'Project file (.json)' : 'Файл проекта (.json)'}
+            </div>
+            <p className="text-[11.5px] leading-relaxed text-[#475569]">
+              {isEn
+                ? 'Full backup of your chart, palette, custom blocks, and settings. Useful for keeping copies or moving to another device.'
+                : 'Полная копия схемы, палитры, блоков и настроек. Поможет сохранить работу на устройство или перенести её в другой браузер.'}
+            </p>
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              data-testid="btn-save-project"
+              onClick={() => {
+                onExportJson();
+                onClose();
+              }}
+              className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg bg-[#1f3b5c] px-3 text-[12.5px] font-semibold text-white shadow-sm hover:bg-[#172e49] cursor-pointer"
+            >
+              <Download className="h-4 w-4 shrink-0" />
+              {isEn ? 'Save project' : 'Сохранить проект'}
+            </button>
+            <button
+              type="button"
+              data-testid="btn-load-project"
+              onClick={() => inputRef.current?.click()}
+              className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-[#d8dfe8] bg-white px-3 text-[12.5px] font-semibold text-[#162032] hover:bg-[#f8fafc] cursor-pointer"
+            >
+              <Upload className="h-4 w-4 shrink-0" />
+              {isEn ? 'Load project' : 'Загрузить проект'}
+            </button>
+            <input
+              ref={inputRef}
+              type="file"
+              accept=".json,application/json"
+              className="hidden"
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                if (f) {
+                  onImportJsonFile(f);
+                  onClose();
+                }
+                e.target.value = '';
+              }}
+            />
+          </div>
+        </section>
+
         {/* Honest Cookie + RLE storage status */}
         <section className="rounded-xl border border-[#e2e8f0] bg-[#f8fafc] p-3.5">
           <div className="mb-2 flex items-center justify-between gap-2">
@@ -238,46 +289,9 @@ export const FileMenuModal: React.FC<FileMenuModalProps> = ({
             className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-[#1f3b5c] px-4 text-[13px] font-bold text-white shadow-sm hover:bg-[#172e49] cursor-pointer"
           >
             <FileDown className="h-4 w-4" />
-            {isEn ? 'Download PDF report' : 'Скачать красивый PDF'}
+            {isEn ? 'Save PDF' : 'Сохранить PDF'}
           </button>
         </section>
-
-        {/* Project I/O */}
-        <div className="grid grid-cols-2 gap-2">
-          <button
-            type="button"
-            onClick={() => {
-              onExportJson();
-              onClose();
-            }}
-            className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-[#d8dfe8] bg-white px-3 text-[12.5px] font-semibold text-[#162032] hover:bg-[#f8fafc] cursor-pointer"
-          >
-            <Download className="h-4 w-4" />
-            {isEn ? 'Save .json' : 'Сохранить .json'}
-          </button>
-          <button
-            type="button"
-            onClick={() => inputRef.current?.click()}
-            className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-[#d8dfe8] bg-white px-3 text-[12.5px] font-semibold text-[#162032] hover:bg-[#f8fafc] cursor-pointer"
-          >
-            <Upload className="h-4 w-4" />
-            {isEn ? 'Load .json' : 'Загрузить .json'}
-          </button>
-          <input
-            ref={inputRef}
-            type="file"
-            accept=".json,application/json"
-            className="hidden"
-            onChange={(e) => {
-              const f = e.target.files?.[0];
-              if (f) {
-                onImportJsonFile(f);
-                onClose();
-              }
-              e.target.value = '';
-            }}
-          />
-        </div>
 
         {/* Other exports */}
         <div className="flex flex-col gap-2">

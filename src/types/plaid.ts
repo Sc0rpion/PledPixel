@@ -74,6 +74,7 @@ export interface ProjectDataV5 {
   colors: PlaidColor[];
   customBlocks: CustomBlock[];
   rle: string;
+  savedAt?: number;
 }
 
 export interface LegacyProjectData {
@@ -87,6 +88,7 @@ export interface LegacyProjectData {
   customBlocks?: CustomBlock[];
   grid?: number[];
   rle?: string;
+  savedAt?: number;
 }
 
 export interface StorageStatus {

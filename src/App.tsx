@@ -13,7 +13,7 @@ import {
   TrackerState,
   YarnSettings,
 } from './types/plaid';
-import { cloneColors } from './core/defaults';
+import { STORAGE_KEY_V5, cloneColors } from './core/defaults';
 import {
   clearSavedCookies,
   loadProjectHybrid,
@@ -124,8 +124,10 @@ export default function App() {
     toastTimerRef.current = window.setTimeout(() => setToast(''), 2000);
   }, []);
 
-  // Debounced hybrid cookie + localStorage save
+  // Debounced hybrid cookie + localStorage save (dirty-only to prevent stale tabs clobbering newer work)
   const saveTimerRef = useRef<number>(0);
+  const isDirtyRef = useRef(false);
+  const didMountSaveEffectRef = useRef(false);
   const latestRef = useRef({
     projectName,
     width,
@@ -138,8 +140,10 @@ export default function App() {
   });
   latestRef.current = { projectName, width, height, settings, yarn, tracker, colors, customBlocks };
 
-  const persistNow = useCallback(() => {
+  const persistNow = useCallback((force = false) => {
     window.clearTimeout(saveTimerRef.current);
+    if (!force && !isDirtyRef.current) return;
+    isDirtyRef.current = false;
     const cur = latestRef.current;
     const status = saveProjectHybrid({
       name: cur.projectName,
@@ -157,24 +161,43 @@ export default function App() {
 
   const scheduleSave = useCallback(() => {
     window.clearTimeout(saveTimerRef.current);
-    saveTimerRef.current = window.setTimeout(persistNow, 380);
+    saveTimerRef.current = window.setTimeout(() => persistNow(false), 380);
   }, [persistNow]);
 
   useEffect(() => {
+    if (!didMountSaveEffectRef.current) {
+      didMountSaveEffectRef.current = true;
+      return;
+    }
+    isDirtyRef.current = true;
     scheduleSave();
   }, [projectName, width, height, settings, yarn, tracker, colors, customBlocks, gridVersion, scheduleSave]);
 
   useEffect(() => {
+    navigator.storage?.persist?.().catch(() => {});
     const onHide = () => {
-      if (document.hidden) persistNow();
+      if (document.hidden) persistNow(false);
     };
-    window.addEventListener('pagehide', persistNow);
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === STORAGE_KEY_V5 && e.newValue) {
+        isDirtyRef.current = false;
+        showToast(
+          latestRef.current.settings.lang === 'en'
+            ? 'Chart updated in another tab — reload to get the latest version'
+            : 'Схема обновлена в другой вкладке — перезагрузите страницу'
+        );
+      }
+    };
+    const onPageHide = () => persistNow(false);
+    window.addEventListener('pagehide', onPageHide);
+    window.addEventListener('storage', onStorage);
     document.addEventListener('visibilitychange', onHide);
     return () => {
-      window.removeEventListener('pagehide', persistNow);
+      window.removeEventListener('pagehide', onPageHide);
+      window.removeEventListener('storage', onStorage);
       document.removeEventListener('visibilitychange', onHide);
     };
-  }, [persistNow]);
+  }, [persistNow, showToast]);
 
   useEffect(() => {
     document.documentElement.lang = settings.lang;
@@ -231,6 +254,7 @@ export default function App() {
       const seam = prev.seam;
       setSettings((s) => ({ ...s, seam: Math.min(seam, prev.height) }));
     }
+    setTracker((t) => ({ ...t, row: Math.max(1, Math.min(prev.height, t.row)) }));
     setUndoCount(u.length);
     setRedoCount(r.length);
     setGridVersion((v) => v + 1);
@@ -262,6 +286,7 @@ export default function App() {
       const seam = next.seam;
       setSettings((s) => ({ ...s, seam: Math.min(seam, next.height) }));
     }
+    setTracker((t) => ({ ...t, row: Math.max(1, Math.min(next.height, t.row)) }));
     setUndoCount(u.length);
     setRedoCount(r.length);
     setGridVersion((v) => v + 1);
@@ -367,8 +392,19 @@ export default function App() {
     (fromId: number, toId: number) => {
       if (fromId === toId) return;
       const en = latestRef.current.settings.lang === 'en';
-      pushUndo(en ? 'Replace color' : 'Замена цвета');
       const g = gridRef.current;
+      let hasMatch = false;
+      for (let i = 0; i < g.length; i++) {
+        if (g[i] === fromId) {
+          hasMatch = true;
+          break;
+        }
+      }
+      if (!hasMatch) {
+        showToast(en ? 'No cells of this color' : 'Клеток этого цвета нет');
+        return;
+      }
+      pushUndo(en ? 'Replace color' : 'Замена цвета');
       let changed = 0;
       for (let i = 0; i < g.length; i++) {
         if (g[i] === fromId) {
@@ -642,7 +678,7 @@ export default function App() {
         ? 'Cookies reset (data kept in localStorage)'
         : 'Cookie очищены (данные остались в localStorage)'
     );
-    persistNow();
+    persistNow(true);
   }, [persistNow, showToast]);
 
   const handleToggleEditing = useCallback(() => {

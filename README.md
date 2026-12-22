@@ -9,6 +9,10 @@
 </p>
 
 <p align="center">
+  <a href="https://sc0rpion.github.io/PledPixel/"><strong>🚀 Открыть приложение / Open App → sc0rpion.github.io/PledPixel</strong></a>
+</p>
+
+<p align="center">
   <a href="#русский">🇷🇺 Русский</a> · <a href="#english">🇬🇧 English</a>
 </p>
 
@@ -18,7 +22,7 @@
 
 ## 🇷🇺 Русский
 
-**ПледПиксель** — полностью клиентское веб-приложение (работает на **GitHub Pages / `github.io`** без сервера и регистрации) для проектирования пиксельных схем вязаных пледов, пошагового отслеживания рядов, расчёта расхода пряжи и печати аккуратных отчётов в **PDF**.
+**ПледПиксель** — полностью клиентское веб-приложение (доступно онлайн: **[sc0rpion.github.io/PledPixel](https://sc0rpion.github.io/PledPixel/)**; работает на **GitHub Pages** без сервера и регистрации) для проектирования пиксельных схем вязаных пледов, пошагового отслеживания рядов, расчёта расхода пряжи и печати аккуратных отчётов в **PDF**.
 
 В разделе **Настройки** доступно переключение языка интерфейса:
 - **Русский** — название **`ПледПиксель`**
@@ -213,7 +217,7 @@ function decodeRle(rle, expectedLength) {
 
 ### Приватность
 
-Все данные хранятся **только локально** в браузере пользователя (`document.cookie` и `localStorage`). Никакая аналитика, серверные базы данных или сторонние API не используются.
+Все схемы и настройки хранятся **только локально** в браузере пользователя (`document.cookie` и `localStorage`) и никуда не отправляются. Для базовой статистики посещений без cookie и отслеживания персональных данных используется Cloudflare Web Analytics.
 
 ### Структура проекта
 
@@ -239,7 +243,7 @@ function decodeRle(rle, expectedLength) {
 
 ## 🇬🇧 English
 
-**PledPixel** is a 100% client-side web app (built to run directly on **GitHub Pages / `github.io`** with zero backend or login) for designing pixel-grid crochet blanket charts, tracking rows as you crochet, calculating yarn requirements, and exporting print-ready **PDF** reports.
+**PledPixel** is a 100% client-side web app (live demo: **[sc0rpion.github.io/PledPixel](https://sc0rpion.github.io/PledPixel/)**; hosted on **GitHub Pages** with zero backend or login) for designing pixel-grid crochet blanket charts, tracking rows as you crochet, calculating yarn requirements, and exporting print-ready **PDF** reports.
 
 Open **Settings (Grid)** at any time to switch the interface language:
 - **English** — brand name **`PledPixel`**
@@ -434,7 +438,7 @@ function decodeRle(rle, expectedLength) {
 
 ### Privacy
 
-All projects stay **strictly local** inside the user's browser (`document.cookie` and `localStorage`). There is no backend, database, telemetry, or third-party tracking.
+All projects and settings stay **strictly local** inside the user's browser (`document.cookie` and `localStorage`) and are never uploaded. Privacy-friendly, cookie-free Cloudflare Web Analytics is used solely for aggregate visit counts.
 
 ### Project Structure
 

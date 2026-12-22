@@ -26,6 +26,10 @@ jobs:
           node-version: "22"
       - name: Install dependencies
         run: npm install --no-audit --no-fund
+      - name: Type check
+        run: npm run lint
+      - name: Run unit tests
+        run: npm test
       - name: Build static site
         run: npm run build
       - name: Upload artifact

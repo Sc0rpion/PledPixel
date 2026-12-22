@@ -1,4 +1,3 @@
-import { jsPDF } from 'jspdf';
 import {
   AppLanguage,
   PlaidColor,
@@ -417,7 +416,7 @@ interface LinkRectPx {
 }
 
 function addPdfLinkPx(
-  doc: jsPDF,
+  doc: import('jspdf').jsPDF,
   rect: LinkRectPx,
   canvasW: number,
   canvasH: number,
@@ -639,6 +638,7 @@ export async function exportBlanketPdf(
   }
 
   const totalPages = 1 + tiles.length + instrPages.length;
+  const { jsPDF } = await import('jspdf');
   const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4', compress: true });
 
   /* ---------- PAGE 1: Паспорт проекта (A4 Landscape) ---------- */

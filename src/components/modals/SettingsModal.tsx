@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Globe } from 'lucide-react';
 import { ModalShell } from './ModalShell';
+import { PWAInstallSection } from '../PWAInstallSection';
 import { AppLanguage, PlaidSettings, ResizeAnchor, TrackerState, YarnSettings } from '../../types/plaid';
 import { MAX_CELLS, MAX_GRID_DIM, SIZE_PRESETS } from '../../core/defaults';
 
@@ -320,6 +321,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             </p>
           </details>
         </section>
+
+        <PWAInstallSection lang={settings.lang} onToast={onToast} />
       </div>
     </ModalShell>
   );

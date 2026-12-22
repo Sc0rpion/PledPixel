@@ -245,7 +245,7 @@ function writeCookie(name: string, value: string, maxAgeSec = 31536000): boolean
   if (typeof document === 'undefined') return false;
   try {
     document.cookie = `${name}=${encodeURIComponent(value)}; path=/; max-age=${maxAgeSec}; SameSite=Lax`;
-    return readCookie(name) !== null;
+    return readCookie(name) === value;
   } catch {
     return false;
   }
@@ -269,11 +269,11 @@ export interface CompactCookieMeta {
 }
 
 export function saveProjectHybrid(project: HydratedProject): StorageStatus {
-  const v5 = serializeProjectV5(project);
+  const ts = Date.now();
+  const v5: ProjectDataV5 = { ...serializeProjectV5(project), savedAt: ts };
   const v5Json = JSON.stringify(v5);
   const rleBytes = byteLength(v5.rle);
   const rawJsonBytes = byteLength(JSON.stringify(Array.from(project.grid)));
-  const ts = Date.now();
 
   let lsBytes = 0;
   try {
@@ -351,12 +351,15 @@ export function loadProjectHybrid(): { project: HydratedProject; status: Storage
   }
 
   // 1. Try localStorage v5 (has full custom blocks + grid)
+  let lsRaw: string | null = null;
   try {
-    const lsRaw = localStorage.getItem(STORAGE_KEY_V5);
+    lsRaw = localStorage.getItem(STORAGE_KEY_V5);
     if (lsRaw) {
-      const project = parseProjectData(JSON.parse(lsRaw));
-      // Overlay fresher cookie settings if cookie meta exists
-      if (meta) {
+      const parsedLs = JSON.parse(lsRaw) as LegacyProjectData;
+      const project = parseProjectData(parsedLs);
+      const lsSavedAt = typeof parsedLs.savedAt === 'number' ? parsedLs.savedAt : 0;
+      // Overlay cookie settings ONLY if cookie meta is at least as fresh as localStorage
+      if (meta && meta.ts >= lsSavedAt) {
         project.settings = normalizeSettings(meta.s, project.height);
         project.yarn = normalizeYarn(meta.y);
         project.tracker = normalizeTracker(meta.t, project.height);
@@ -373,12 +376,20 @@ export function loadProjectHybrid(): { project: HydratedProject; status: Storage
           rawJsonBytes: byteLength(JSON.stringify(Array.from(project.grid))),
           rleBytes: byteLength(rle),
           localStorageBytes: byteLength(lsRaw),
-          lastSavedAt: meta?.ts ?? null,
+          lastSavedAt: Math.max(lsSavedAt, meta?.ts ?? 0) || null,
           source: cookieGridRaw && meta?.gInCookie ? 'cookie' : 'localStorage',
         },
       };
     }
   } catch {
+    // Preserve corrupted raw data in a backup key so it is never silently overwritten
+    if (lsRaw) {
+      try {
+        localStorage.setItem(`${STORAGE_KEY_V5}_corrupt_backup`, lsRaw);
+      } catch {
+        // Ignore backup quota error
+      }
+    }
     // Fall through to cookie / legacy
   }
 

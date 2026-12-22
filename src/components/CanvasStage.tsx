@@ -303,7 +303,8 @@ export const CanvasStage = forwardRef<CanvasStageHandle, CanvasStageProps>(funct
       if (sizeChanged) {
         off.width = W;
         off.height = H;
-        eng.offCtx = off.getContext('2d');
+        // CPU-backed bitmap: not lost together with the GPU process
+        eng.offCtx = off.getContext('2d', { willReadFrequently: true });
         eng.offImg = eng.offCtx!.createImageData(W, H);
         eng.offU32 = new Uint32Array(eng.offImg.data.buffer);
         eng.fullDirty = true;
@@ -847,6 +848,19 @@ export const CanvasStage = forwardRef<CanvasStageHandle, CanvasStageProps>(funct
       }
     };
 
+    // Mobile browsers may silently drop canvas bitmaps (background tab, low memory).
+    // The grid data stays intact, so re-upload it and repaint.
+    const repaintAll = () => {
+      if (document.hidden) return;
+      eng.fullDirty = true;
+      requestDraw();
+    };
+    off.addEventListener('contextrestored', repaintAll);
+    canvas.addEventListener('contextrestored', repaintAll);
+    document.addEventListener('visibilitychange', repaintAll);
+    window.addEventListener('pageshow', repaintAll);
+    window.addEventListener('focus', repaintAll);
+
     const ro = new ResizeObserver(resizeCanvas);
     ro.observe(stage);
     resizeCanvas();
@@ -1237,6 +1251,11 @@ export const CanvasStage = forwardRef<CanvasStageHandle, CanvasStageProps>(funct
 
     return () => {
       ro.disconnect();
+      off.removeEventListener('contextrestored', repaintAll);
+      canvas.removeEventListener('contextrestored', repaintAll);
+      document.removeEventListener('visibilitychange', repaintAll);
+      window.removeEventListener('pageshow', repaintAll);
+      window.removeEventListener('focus', repaintAll);
       if (eng.raf) cancelAnimationFrame(eng.raf);
       canvas.removeEventListener('pointerdown', onPointerDown);
       canvas.removeEventListener('pointermove', onPointerMove);
