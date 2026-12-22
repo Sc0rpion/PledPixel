@@ -9,7 +9,7 @@ interface PWAInstallSectionProps {
 }
 
 export const PWAInstallSection: React.FC<PWAInstallSectionProps> = ({ lang, onToast }) => {
-  const { isInstallable, isInstalled, isIOS, install } = usePWAInstall();
+  const { isInstallable, isInstalled, isIOS, isFirefoxAndroid, install } = usePWAInstall();
   const [showGuide, setShowGuide] = useState(false);
   const isEn = lang === 'en';
 
@@ -93,6 +93,18 @@ export const PWAInstallSection: React.FC<PWAInstallSectionProps> = ({ lang, onTo
                   </>
                 )}
               </ol>
+            )}
+          </div>
+        ) : isFirefoxAndroid ? (
+          <div className="rounded-lg border border-[#dbe4ee] bg-white px-3 py-2 text-[11.5px] leading-relaxed text-[#475569]">
+            {isEn ? (
+              <>
+                In <strong>Firefox for Android</strong>, open menu (⋮) → <strong>Install</strong> (or <strong>Add app to Home screen</strong>). If missing, reload the page and allow Firefox to create home screen shortcuts in Android settings.
+              </>
+            ) : (
+              <>
+                В <strong>Firefox для Android</strong> откройте меню (⋮) → <strong>«Установить»</strong> (или <strong>«Добавить приложение на главный экран»</strong>). Если пункта нет — обновите страницу и проверьте в настройках Android разрешение на ярлыки рабочего стола для Firefox.
+              </>
             )}
           </div>
         ) : (

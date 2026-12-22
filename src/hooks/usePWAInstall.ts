@@ -36,6 +36,7 @@ export function usePWAInstall() {
     );
   });
   const [isIOS, setIsIOS] = useState(false);
+  const [isFirefoxAndroid, setIsFirefoxAndroid] = useState(false);
 
   useEffect(() => {
     const syncStandalone = () => {
@@ -51,6 +52,7 @@ export function usePWAInstall() {
       /iphone|ipad|ipod/.test(ua) ||
       (window.navigator.platform === 'MacIntel' && window.navigator.maxTouchPoints > 1);
     setIsIOS(isIOSDevice);
+    setIsFirefoxAndroid(/android/.test(ua) && /firefox/.test(ua));
 
     const onPromptChange = () => setDeferredPrompt(cachedPrompt);
     listeners.add(onPromptChange);
@@ -90,6 +92,7 @@ export function usePWAInstall() {
     isInstallable: Boolean(deferredPrompt),
     isInstalled,
     isIOS,
+    isFirefoxAndroid,
     install,
   };
 }

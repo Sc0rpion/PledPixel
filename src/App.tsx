@@ -189,12 +189,15 @@ export default function App() {
       }
     };
     const onPageHide = () => persistNow(false);
+    const onBeforeSwReload = () => persistNow(false);
     window.addEventListener('pagehide', onPageHide);
     window.addEventListener('storage', onStorage);
+    window.addEventListener('pled:before-sw-reload', onBeforeSwReload);
     document.addEventListener('visibilitychange', onHide);
     return () => {
       window.removeEventListener('pagehide', onPageHide);
       window.removeEventListener('storage', onStorage);
+      window.removeEventListener('pled:before-sw-reload', onBeforeSwReload);
       document.removeEventListener('visibilitychange', onHide);
     };
   }, [persistNow, showToast]);

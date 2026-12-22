@@ -323,6 +323,17 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         </section>
 
         <PWAInstallSection lang={settings.lang} onToast={onToast} />
+
+        <div
+          data-testid="settings-app-meta"
+          className="pt-1 text-center text-[11.5px] text-[#64748b]"
+        >
+          {isEn ? 'Developer: ' : 'Разработчик: '}
+          <strong className="font-semibold text-[#334155]">Sc0rpion</strong>
+          {' · '}
+          {isEn ? 'Version ' : 'Версия '}
+          <span className="font-mono-num font-medium text-[#475569]">{__APP_VERSION__}</span>
+        </div>
       </div>
     </ModalShell>
   );

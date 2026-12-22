@@ -5,24 +5,26 @@ import path from 'path';
 import {defineConfig} from 'vite';
 import {VitePWA} from 'vite-plugin-pwa';
 
+const buildVersion = new Date().toISOString().replace(/[-:T]/g, '').slice(0, 12);
+const ghRepo = process.env.GITHUB_REPOSITORY?.split('/')[1];
+const manifestBase = process.env.GITHUB_ACTIONS && ghRepo ? `/${ghRepo}/` : './';
+
 export default defineConfig(() => {
   return {
     base: './',
+    define: {
+      __APP_VERSION__: JSON.stringify(buildVersion),
+    },
     plugins: [
       react(),
       tailwindcss(),
       VitePWA({
         registerType: 'autoUpdate',
-        includeAssets: [
-          'favicon.png',
-          'apple-touch-icon.png',
-          'logo-icon.png',
-          'pwa-192x192.png',
-          'pwa-512x512.png',
-          'pwa-maskable-512x512.png',
-        ],
+        injectRegister: null,
+        includeManifestIcons: false,
+        manifestFilename: 'manifest.webmanifest',
         manifest: {
-          id: './',
+          id: manifestBase,
           name: 'ПледПиксель — PledPixel',
           short_name: 'PledPixel',
           description:
@@ -31,23 +33,26 @@ export default defineConfig(() => {
           theme_color: '#f4f5f7',
           background_color: '#faf7f4',
           display: 'standalone',
-          start_url: './',
-          scope: './',
+          orientation: 'any',
+          prefer_related_applications: false,
+          categories: ['utilities', 'lifestyle'],
+          start_url: manifestBase,
+          scope: manifestBase,
           icons: [
             {
-              src: 'pwa-192x192.png',
+              src: `${manifestBase}pwa-192x192.png`,
               sizes: '192x192',
               type: 'image/png',
               purpose: 'any',
             },
             {
-              src: 'pwa-512x512.png',
+              src: `${manifestBase}pwa-512x512.png`,
               sizes: '512x512',
               type: 'image/png',
               purpose: 'any',
             },
             {
-              src: 'pwa-maskable-512x512.png',
+              src: `${manifestBase}pwa-maskable-512x512.png`,
               sizes: '512x512',
               type: 'image/png',
               purpose: 'maskable',
@@ -57,10 +62,12 @@ export default defineConfig(() => {
         workbox: {
           globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],
           navigateFallback: 'index.html',
+          skipWaiting: true,
+          clientsClaim: true,
+          cleanupOutdatedCaches: true,
         },
         devOptions: {
-          enabled: true,
-          type: 'module',
+          enabled: false,
         },
       }),
       // Copies src/assets into dist/ so root-relative URLs like
